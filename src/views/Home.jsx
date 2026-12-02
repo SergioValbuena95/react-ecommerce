@@ -1,39 +1,23 @@
-import { useEffect, useState } from "react";
-import { getProducts } from '../services/productService';
-
+import { useState, useCallback } from 'react';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ErrorMessage from '../components/common/ErrorMessage';
+import useProducts from '../hooks/useProducts'
+import ProductGrid from '../components/products/ProductGrid';
 
 const Home = () => {
-	const [products, setProducts] = useState([]);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState(null);
+	const [searchTerm, setSearchTerm] = useState('');
+	const {
+		products,
+		loading,
+		error,
+		fetchProducts,
+		refetch,
+		fetchCategories
+	} = useProducts();
 
-	useEffect(() => {
-		const fetchProducts = async () => {
-			try {
-				const data = await getProducts();
-				if(data) setProducts(data.products);
-			} catch (error) {
-				setError(error.message);
-			} finally {
-				setLoading(false);
-			}
-		};
-		fetchProducts();
-	},[]);
-
-	if(loading){
-		return <LoadingSpinner message="Loading products..." />
-	}
-
-	if (error) {
-		return (
-			<ErrorMessage
-				message={error}
-				onRetry={fetchProducts}
-			/>
-		)
+	const handleInputSearch = (e) => {
+		e.preventDefault();
+		fetchProducts(searchTerm);
 	}
 
 	return (
@@ -42,28 +26,38 @@ const Home = () => {
 				Products
 			</h1>
 
-			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-				{products.map((product) => (
-					<div
-						key={product.id}
-						className="bg-white rounded-lg shadow p-4"
-					>
-						<img
-							src={product.thumbnail}
-							alt={product.title}
-							className="w-full h-40 object-contain"
-						/>
+			<form
+				onSubmit={handleInputSearch}
+				className="flex gap-2 mb-6"
+			>
+				<input
+					type="text"
+					value={searchTerm}
+					onChange={(e) => setSearchTerm(e.target.value)}
+					placeholder="Search products..."
+					className="border border-slate-300 rounded-lg p-3 flex-1"
+				/>
 
-						<h2 className="font-semibold mt-3">
-							{product.title}
-						</h2>
+				<button
+					type="submit"
+					className="bg-blue-600 text-white px-5 rounded-lg"
+				>
+					Search
+				</button>
+			</form>
 
-						<p className="text-blue-600 font-bold mt-2">
-							${product.price}
-						</p>
-					</div>
-				))}
-			</div>
+
+			{loading ? (
+				<LoadingSpinner message="Loading products..." />
+			) : error ? (
+				<ErrorMessage message={error} onRetry={refetch} />
+			) : products.length === 0 ? (
+				<p className="text-center text-gray-500">
+					No products found.
+				</p>
+			) : (
+				<ProductGrid products={products} />
+			)}
 		</div>
 	);
 }

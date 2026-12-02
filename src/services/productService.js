@@ -13,3 +13,13 @@ export const searchProducts = (query) => {
 		`/products/search?q=${encodeURIComponent(query)}`
 	);
 }
+
+export const getProductsCategories = () => {
+	return apiRequest('/products/categories');
+}
+
+export const getProductsByCategory = (category) => {
+	return apiRequest(
+		`/products/category/${encodeURIComponent(category)}`
+	);
+}
